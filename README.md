@@ -12,8 +12,8 @@ Personal chart terminal for **crypto** and **US stocks** — a TradingView-lite 
 
 | Phase | Status | Scope |
 |-------|--------|--------|
-| **1 — MVP** | ✅ This branch | Symbols, timeframes, live crypto + polled stocks, volume, OHLC, dark theme, candle colors |
-| 1.5 | Planned | Polish / UX |
+| **1 — MVP** | ✅ Done | Symbols, timeframes, live crypto + polled stocks, volume, OHLC, dark theme, candle colors |
+| **1.5 — Themes** | ✅ This branch | Full color controls, collapsible settings, preset themes |
 | 2 | Planned | Indicators |
 | 3 | Planned | Drawing tools |
 | 4 | Planned | Multi-chart / layouts |
@@ -30,6 +30,13 @@ Personal chart terminal for **crypto** and **US stocks** — a TradingView-lite 
 - **Dark theme** primary
 - **Candle colors** (up/down) apply live and persist in `localStorage`
 - **Data layer** abstracts crypto vs stocks so the UI uses one API
+
+### Phase 1.5 features
+
+- **Adjustable colors:** candle up/down body, border, wick; volume up/down; chart background; grid; text & axis
+- **Collapsible settings panel** with sections (Presets / Candles / Volume / Chart chrome)
+- **Preset themes:** Default Dark (green up), Red Up (CN/HK style), Midnight (cyan/amber on navy)
+- All theme settings **live-apply** and persist in `localStorage` (`tradingpai.settings.v2`, migrates v1)
 
 ---
 

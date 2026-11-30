@@ -33,7 +33,7 @@ export default function App() {
             <div className="flex items-baseline gap-2">
               <h1 className="text-lg font-bold tracking-tight text-white">TradingPai</h1>
               <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Phase 1
+                Phase 1.5
               </span>
             </div>
             <span className="hidden text-xs text-slate-500 sm:inline">
@@ -43,9 +43,14 @@ export default function App() {
           <button
             type="button"
             onClick={() => setSettingsOpen((o) => !o)}
-            className="rounded-md border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
+            aria-expanded={settingsOpen}
+            className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+              settingsOpen
+                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                : 'border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white'
+            }`}
           >
-            Settings
+            {settingsOpen ? 'Hide settings' : 'Settings'}
           </button>
         </div>
         <SettingsPanel
@@ -75,7 +80,10 @@ export default function App() {
 
         <div className="relative min-h-0 flex-1">
           {loading && (
-            <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-[#0b0f14]/80 text-sm text-slate-400">
+            <div
+              className="absolute inset-0 z-10 flex items-center justify-center rounded-lg text-sm text-slate-400"
+              style={{ backgroundColor: `${settings.backgroundColor}cc` }}
+            >
               Loading {symbol.label}…
             </div>
           )}

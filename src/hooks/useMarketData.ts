@@ -1,12 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getProviderForSymbol } from '../data/providers'
 import type { Candle, SymbolInfo, Timeframe } from '../data/types'
 
 export interface MarketDataState {
   candles: Candle[]
+  /** True while fetching with no candles to show yet. */
   loading: boolean
+  /** True while re-fetching but still showing previous candles (retry). */
+  refreshing: boolean
   error: string | null
   live: boolean
+  retry: () => void
 }
 
 function upsertCandle(candles: Candle[], next: Candle): Candle[] {
@@ -20,7 +24,6 @@ function upsertCandle(candles: Candle[], next: Candle): Candle[] {
   if (next.time > last.time) {
     return [...candles, next]
   }
-  // Out-of-order (rare): replace matching bar or ignore
   const idx = candles.findIndex((c) => c.time === next.time)
   if (idx === -1) return candles
   const copy = candles.slice()
@@ -31,9 +34,17 @@ function upsertCandle(candles: Candle[], next: Candle): Candle[] {
 export function useMarketData(symbol: SymbolInfo, timeframe: Timeframe): MarketDataState {
   const [candles, setCandles] = useState<Candle[]>([])
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [live, setLive] = useState(false)
+  const [retryToken, setRetryToken] = useState(0)
   const requestId = useRef(0)
+  const hasDataRef = useRef(false)
+  const chartKeyRef = useRef(`${symbol.id}:${timeframe}`)
+
+  const retry = useCallback(() => {
+    setRetryToken((n) => n + 1)
+  }, [])
 
   useEffect(() => {
     const id = ++requestId.current
@@ -41,17 +52,29 @@ export function useMarketData(symbol: SymbolInfo, timeframe: Timeframe): MarketD
     let unsub: (() => void) | undefined
     let cancelled = false
 
-    setLoading(true)
+    const chartKey = `${symbol.id}:${timeframe}`
+    const sameChart = chartKeyRef.current === chartKey
+    chartKeyRef.current = chartKey
+    const keepStale = sameChart && hasDataRef.current
+
+    setLoading(!keepStale)
+    setRefreshing(keepStale)
     setError(null)
     setLive(false)
-    setCandles([])
+    if (!keepStale) {
+      setCandles([])
+      hasDataRef.current = false
+    }
 
     ;(async () => {
       try {
         const history = await provider.fetchHistory(symbol, timeframe)
         if (cancelled || id !== requestId.current) return
         setCandles(history)
+        hasDataRef.current = history.length > 0
         setLoading(false)
+        setRefreshing(false)
+        setError(null)
 
         unsub = provider.subscribe(symbol, timeframe, (update) => {
           if (cancelled || id !== requestId.current) return
@@ -61,6 +84,11 @@ export function useMarketData(symbol: SymbolInfo, timeframe: Timeframe): MarketD
       } catch (err) {
         if (cancelled || id !== requestId.current) return
         setLoading(false)
+        setRefreshing(false)
+        if (!keepStale) {
+          setCandles([])
+          hasDataRef.current = false
+        }
         setError(err instanceof Error ? err.message : String(err))
       }
     })()
@@ -69,7 +97,7 @@ export function useMarketData(symbol: SymbolInfo, timeframe: Timeframe): MarketD
       cancelled = true
       unsub?.()
     }
-  }, [symbol, timeframe])
+  }, [symbol, timeframe, retryToken])
 
-  return { candles, loading, error, live }
+  return { candles, loading, refreshing, error, live, retry }
 }

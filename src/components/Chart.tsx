@@ -9,13 +9,19 @@ import {
   type UTCTimestamp,
 } from 'lightweight-charts'
 import type { Candle } from '../data/types'
-import { withAlpha, type ChartSettings } from '../lib/settings'
+import {
+  syncIndicatorSeries,
+  type IndicatorSeriesRefs,
+} from '../lib/chart-indicators'
 import type { Drawing, DrawingTool } from '../lib/drawings'
+import type { IndicatorSettings } from '../lib/indicators'
+import { withAlpha, type ChartSettings } from '../lib/settings'
 import { DrawingOverlay } from './DrawingOverlay'
 
 interface ChartProps {
   candles: Candle[]
   settings: ChartSettings
+  indicators: IndicatorSettings
   drawings: Drawing[]
   tool: DrawingTool
   selectedId: string | null
@@ -27,6 +33,7 @@ interface ChartProps {
 export function Chart({
   candles,
   settings,
+  indicators,
   drawings,
   tool,
   selectedId,
@@ -38,6 +45,7 @@ export function Chart({
   const chartRef = useRef<IChartApi | null>(null)
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const volumeSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null)
+  const indicatorRefs = useRef<IndicatorSeriesRefs>({})
   const fittedRef = useRef(false)
   const [chartApi, setChartApi] = useState<IChartApi | null>(null)
   const [seriesApi, setSeriesApi] = useState<ISeriesApi<'Candlestick'> | null>(null)
@@ -101,10 +109,10 @@ export function Chart({
       chartRef.current = null
       candleSeriesRef.current = null
       volumeSeriesRef.current = null
+      indicatorRefs.current = {}
       setChartApi(null)
       setSeriesApi(null)
     }
-    // Recreate chart only on mount; theme applied via separate effect.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -146,7 +154,8 @@ export function Chart({
   useEffect(() => {
     const candleSeries = candleSeriesRef.current
     const volumeSeries = volumeSeriesRef.current
-    if (!candleSeries || !volumeSeries) return
+    const chart = chartRef.current
+    if (!candleSeries || !volumeSeries || !chart) return
 
     const candleData = candles.map((c) => ({
       time: c.time as UTCTimestamp,
@@ -168,11 +177,18 @@ export function Chart({
     candleSeries.setData(candleData)
     volumeSeries.setData(volumeData)
 
+    indicatorRefs.current = syncIndicatorSeries(
+      chart,
+      candles,
+      indicators,
+      indicatorRefs.current,
+    )
+
     if (candles.length > 0 && !fittedRef.current) {
-      chartRef.current?.timeScale().fitContent()
+      chart.timeScale().fitContent()
       fittedRef.current = true
     }
-  }, [candles, settings.volumeUpColor, settings.volumeDownColor])
+  }, [candles, settings.volumeUpColor, settings.volumeDownColor, indicators])
 
   useEffect(() => {
     if (candles.length === 0) fittedRef.current = false

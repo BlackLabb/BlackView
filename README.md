@@ -14,8 +14,8 @@ Personal chart terminal for **crypto** and **US stocks** — a TradingView-lite 
 |-------|--------|--------|
 | **1 — MVP** | ✅ Done | Symbols, timeframes, live crypto + polled stocks, volume, OHLC, dark theme, candle colors |
 | **1.5 — Themes** | ✅ Done | Full color controls, collapsible settings, preset themes |
-| **2 — Drawings** | ✅ This branch | Trend / H-line / rectangle / Fib; select, move, delete; localStorage |
-| 3 | Planned | Indicators |
+| **2 — Drawings** | ✅ Done | Trend / H-line / rectangle / Fib; select, move, delete; localStorage |
+| **3 — Indicators** | ✅ This branch | SMA, EMA, RSI, MACD, Bollinger; toggles/params; panes; localStorage |
 | 4 | Planned | Multi-chart / layouts |
 | 5 | Planned | Broader markets / persistence |
 
@@ -44,6 +44,13 @@ Personal chart terminal for **crypto** and **US stocks** — a TradingView-lite 
 - **Edit:** select, move (drag), delete (toolbar or Delete/Backspace); Clear all per symbol
 - Drawings persist in `localStorage` (`tradingpai.drawings.v1`) keyed by symbol — same logic for crypto and stocks
 - Esc cancels an in-progress drawing and returns to Select
+
+### Phase 3 features
+
+- **Indicators:** SMA, EMA, Bollinger Bands (price overlays); RSI, MACD (separate panes)
+- Toggle each on/off; adjustable periods (and BB StdDev / MACD fast·slow·signal)
+- Line colors adjustable; MACD histogram uses up/down colors
+- Indicator settings persist in `localStorage` (`tradingpai.indicators.v1`)
 
 ---
 
@@ -126,8 +133,8 @@ src/
   data/           # symbols, timeframes, provider abstraction
     providers/    # binance (REST+WS), alphaVantage (REST+poll)
   hooks/          # useMarketData — unified candle stream
-  components/     # Chart, drawings overlay/toolbar, selectors, OHLC, settings
-  lib/            # settings + drawings (localStorage), geometry, formatters
+  components/     # Chart, drawings, indicators panel, selectors, OHLC, settings
+  lib/            # settings + drawings + indicators (localStorage), chart sync, math
 ```
 
 ---

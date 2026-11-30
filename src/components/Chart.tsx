@@ -79,8 +79,10 @@ export const Chart = forwardRef<ChartHandle, ChartProps>(function Chart(
       layout: {
         background: { type: ColorType.Solid, color: settings.backgroundColor },
         textColor: settings.textColor,
+        // Hide TradingView attribution logo (library still MIT-licensed; brand is TradingPai).
+        attributionLogo: false,
         fontFamily:
-          'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+          'IBM Plex Sans, ui-sans-serif, system-ui, sans-serif',
       },
       grid: {
         vertLines: { color: settings.gridColor },
@@ -124,7 +126,19 @@ export const Chart = forwardRef<ChartHandle, ChartProps>(function Chart(
     setChartApi(chart)
     setSeriesApi(candleSeries)
 
+    // Refit when the pane width changes a lot (e.g. 1↔2 chart layout).
+    let lastW = el.clientWidth
+    const ro = new ResizeObserver(() => {
+      const w = el.clientWidth
+      if (Math.abs(w - lastW) > 48) {
+        chart.timeScale().fitContent()
+        lastW = w
+      }
+    })
+    ro.observe(el)
+
     return () => {
+      ro.disconnect()
       chart.remove()
       chartRef.current = null
       candleSeriesRef.current = null
@@ -229,11 +243,8 @@ export const Chart = forwardRef<ChartHandle, ChartProps>(function Chart(
 
   return (
     <div
-      className="relative h-full min-h-[280px] w-full overflow-hidden rounded-lg border"
-      style={{
-        backgroundColor: settings.backgroundColor,
-        borderColor: settings.axisColor,
-      }}
+      className="relative h-full min-h-[200px] w-full overflow-hidden"
+      style={{ backgroundColor: settings.backgroundColor }}
     >
       <div ref={containerRef} className="absolute inset-0" />
       <DrawingOverlay

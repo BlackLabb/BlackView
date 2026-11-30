@@ -8,9 +8,11 @@ import {
 interface IndicatorsPanelProps {
   value: IndicatorSettings
   onChange: (next: IndicatorSettings) => void
+  /** Dense side-panel layout */
+  dense?: boolean
 }
 
-export function IndicatorsPanel({ value, onChange }: IndicatorsPanelProps) {
+export function IndicatorsPanel({ value, onChange, dense = false }: IndicatorsPanelProps) {
   const patch = <K extends keyof IndicatorSettings>(
     key: K,
     partial: Partial<IndicatorSettings[K]>,
@@ -19,22 +21,35 @@ export function IndicatorsPanel({ value, onChange }: IndicatorsPanelProps) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
+    <div className={`flex flex-col ${dense ? 'gap-0' : 'gap-3'}`}>
+      <div
+        className={`flex items-center justify-between ${
+          dense
+            ? 'h-8 border-b border-[var(--tp-border-soft)] px-2'
+            : 'px-0.5'
+        }`}
+      >
+        <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--tp-muted)]">
           Indicators
         </span>
         <button
           type="button"
           onClick={() => onChange(structuredClone(DEFAULT_INDICATORS))}
-          className="rounded-md px-2 py-1 text-[11px] font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+          className="text-[10px] font-medium text-[var(--tp-muted)] hover:text-[var(--tp-text)]"
         >
-          Reset indicators
+          Reset
         </button>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <div
+        className={
+          dense
+            ? 'tp-scroll flex flex-col divide-y divide-[var(--tp-border-soft)] overflow-y-auto'
+            : 'grid gap-2 sm:grid-cols-2 lg:grid-cols-3'
+        }
+      >
         <IndicatorCard
+          dense={dense}
           title="SMA"
           subtitle="Overlay"
           enabled={value.sma.enabled}
@@ -50,6 +65,7 @@ export function IndicatorsPanel({ value, onChange }: IndicatorsPanelProps) {
         </IndicatorCard>
 
         <IndicatorCard
+          dense={dense}
           title="EMA"
           subtitle="Overlay"
           enabled={value.ema.enabled}
@@ -65,6 +81,7 @@ export function IndicatorsPanel({ value, onChange }: IndicatorsPanelProps) {
         </IndicatorCard>
 
         <IndicatorCard
+          dense={dense}
           title="Bollinger"
           subtitle="Overlay"
           enabled={value.bb.enabled}
@@ -92,6 +109,7 @@ export function IndicatorsPanel({ value, onChange }: IndicatorsPanelProps) {
         </IndicatorCard>
 
         <IndicatorCard
+          dense={dense}
           title="RSI"
           subtitle="Pane"
           enabled={value.rsi.enabled}
@@ -107,6 +125,7 @@ export function IndicatorsPanel({ value, onChange }: IndicatorsPanelProps) {
         </IndicatorCard>
 
         <IndicatorCard
+          dense={dense}
           title="MACD"
           subtitle="Pane"
           enabled={value.macd.enabled}
@@ -153,6 +172,7 @@ function IndicatorCard({
   color,
   onColor,
   children,
+  dense,
 }: {
   title: string
   subtitle: string
@@ -161,33 +181,30 @@ function IndicatorCard({
   color: string
   onColor: (v: string) => void
   children: ReactNode
+  dense?: boolean
 }) {
   return (
-    <div
-      className={`rounded-md border p-2.5 transition-colors ${
-        enabled ? 'border-slate-600 bg-slate-900/80' : 'border-slate-800 bg-slate-950/40'
-      }`}
-    >
-      <div className="mb-2 flex items-center justify-between gap-2">
+    <div className={dense ? 'px-2 py-2' : 'rounded-md border border-slate-800 p-2.5'}>
+      <div className="mb-1.5 flex items-center justify-between gap-2">
         <label className="flex cursor-pointer items-center gap-2">
           <input
             type="checkbox"
             checked={enabled}
             onChange={(e) => onToggle(e.target.checked)}
-            className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-900 text-sky-500"
+            className="h-3 w-3 rounded-sm border-[var(--tp-border)] bg-[var(--tp-panel)] text-[var(--tp-accent)]"
           />
-          <span className="text-sm font-semibold text-slate-100">{title}</span>
-          <span className="text-[10px] uppercase tracking-wide text-slate-500">{subtitle}</span>
+          <span className="text-[12px] font-semibold text-white">{title}</span>
+          <span className="text-[9px] uppercase text-[var(--tp-muted)]">{subtitle}</span>
         </label>
         <input
           type="color"
           value={/^#[0-9a-fA-F]{6}$/.test(color) ? color : '#ffffff'}
           onChange={(e) => onColor(e.target.value)}
           title={`${title} color`}
-          className="h-7 w-8 cursor-pointer rounded border border-slate-700 bg-transparent"
+          className="h-5 w-6 cursor-pointer border-0 bg-transparent p-0"
         />
       </div>
-      <div className={`flex flex-wrap gap-2 ${enabled ? '' : 'opacity-50'}`}>{children}</div>
+      <div className={`flex flex-wrap gap-2 ${enabled ? '' : 'opacity-40'}`}>{children}</div>
     </div>
   )
 }
@@ -208,7 +225,7 @@ function NumberField({
   max?: number
 }) {
   return (
-    <label className="flex items-center gap-1.5 text-[11px] text-slate-400">
+    <label className="flex items-center gap-1 text-[10px] text-[var(--tp-muted)]">
       <span>{label}</span>
       <input
         type="number"
@@ -217,7 +234,7 @@ function NumberField({
         min={min}
         max={max}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-14 rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 font-mono text-xs text-slate-200 outline-none focus:border-sky-500/50"
+        className="tp-mono h-6 w-12 border border-[var(--tp-border)] bg-[var(--tp-bg)] px-1 text-[11px] text-[var(--tp-text)] outline-none focus:border-[var(--tp-accent)]/50"
       />
     </label>
   )

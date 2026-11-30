@@ -34,7 +34,7 @@ interface ChartPaneProps {
   }) => void
 }
 
-/** One chart workspace: market data, OHLC, drawings, and status for a symbol. */
+/** One chart workspace with TV-like OHLC overlay on the chart surface. */
 export function ChartPane({
   symbol,
   timeframe,
@@ -85,49 +85,50 @@ export function ChartPane({
 
   return (
     <div
-      className={`flex min-w-0 flex-1 flex-col gap-2 rounded-lg border p-2 transition-colors ${
-        focused ? 'border-sky-500/50 bg-[#0b0f14]' : 'border-slate-800 bg-[#0b0f14]/80'
+      className={`relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden transition-colors ${
+        focused
+          ? 'ring-1 ring-inset ring-[var(--tp-accent)]/50'
+          : 'ring-1 ring-inset ring-[var(--tp-border-soft)]'
       }`}
       onMouseDown={onFocus}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-        <div className="flex min-w-0 items-center gap-2">
-          {label && (
-            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-400">
-              {label}
-            </span>
-          )}
-          {symbolOptions && onSymbolChange ? (
-            <select
-              value={symbol.id}
-              onChange={(e) => {
-                const next = symbolOptions.find((s) => s.id === e.target.value)
-                if (next) onSymbolChange(next)
-              }}
-              onMouseDown={onFocus}
-              className="max-w-[140px] truncate rounded border border-slate-700 bg-slate-950 px-2 py-1 text-sm font-semibold text-white outline-none focus:border-sky-500/50"
-            >
-              {symbolOptions.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <span className="text-sm font-semibold text-white">{symbol.label}</span>
-          )}
-          <span className="rounded bg-slate-800/80 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-400">
-            {symbol.assetClass}
-          </span>
-          <span className="text-xs text-slate-500">{timeframe}</span>
-          {focused && tool !== 'select' && (
-            <span className="text-xs text-sky-400">Drawing…</span>
-          )}
-        </div>
-        <OhlcDisplay candle={last} prevClose={prev?.close} live={live} />
-      </div>
-
       <div className="relative min-h-0 flex-1">
+        {/* TV-style legend strip over the chart */}
+        <div className="pointer-events-none absolute left-2 top-2 z-[6] max-w-[calc(100%-1rem)]">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-x-2 gap-y-1 rounded bg-[var(--tp-panel)]/80 px-2 py-1.5 backdrop-blur-sm">
+            {label && (
+              <span className="rounded bg-white/5 px-1 py-0.5 text-[10px] font-bold uppercase text-[var(--tp-muted)]">
+                {label}
+              </span>
+            )}
+            {symbolOptions && onSymbolChange ? (
+              <select
+                value={symbol.id}
+                onChange={(e) => {
+                  const next = symbolOptions.find((s) => s.id === e.target.value)
+                  if (next) onSymbolChange(next)
+                }}
+                onMouseDown={onFocus}
+                className="max-w-[120px] truncate rounded border-0 bg-transparent py-0 text-xs font-bold text-white outline-none"
+              >
+                {symbolOptions.map((s) => (
+                  <option key={s.id} value={s.id} className="bg-[var(--tp-panel)]">
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className="text-xs font-bold text-white">{symbol.label}</span>
+            )}
+            <span className="text-[10px] uppercase text-[var(--tp-muted)]">{symbol.assetClass}</span>
+            <span className="text-[10px] text-[var(--tp-muted)]">· {timeframe}</span>
+            {focused && tool !== 'select' && (
+              <span className="text-[10px] text-[var(--tp-accent)]">drawing</span>
+            )}
+            <OhlcDisplay candle={last} prevClose={prev?.close} live={live} compact />
+          </div>
+        </div>
+
         <ChartStatus
           symbol={symbol}
           loading={loading}
@@ -136,7 +137,7 @@ export function ChartPane({
           onRetry={retry}
           backgroundColor={settings.backgroundColor}
         />
-        <div className="h-full min-h-[280px]">
+        <div className="h-full min-h-[200px]">
           <Chart
             ref={chartRef}
             candles={candles}

@@ -12,34 +12,36 @@ export function Watchlist({ symbols, activeId, onSelect, onRemove }: WatchlistPr
   const stocks = symbols.filter((s) => s.assetClass === 'stock')
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between px-0.5">
-        <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex h-8 shrink-0 items-center justify-between border-b border-[var(--tp-border-soft)] px-2">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--tp-muted)]">
           Watchlist
         </span>
-        <span className="text-[10px] text-slate-600">{symbols.length} symbols</span>
+        <span className="tp-mono text-[10px] text-[var(--tp-muted)]">{symbols.length}</span>
       </div>
 
-      {crypto.length > 0 && (
-        <WatchGroup
-          title="Crypto"
-          symbols={crypto}
-          activeId={activeId}
-          onSelect={onSelect}
-          onRemove={onRemove}
-          canRemove={symbols.length > 1}
-        />
-      )}
-      {stocks.length > 0 && (
-        <WatchGroup
-          title="US stocks"
-          symbols={stocks}
-          activeId={activeId}
-          onSelect={onSelect}
-          onRemove={onRemove}
-          canRemove={symbols.length > 1}
-        />
-      )}
+      <div className="tp-scroll min-h-0 flex-1 overflow-y-auto py-1">
+        {crypto.length > 0 && (
+          <WatchGroup
+            title="Crypto"
+            symbols={crypto}
+            activeId={activeId}
+            onSelect={onSelect}
+            onRemove={onRemove}
+            canRemove={symbols.length > 1}
+          />
+        )}
+        {stocks.length > 0 && (
+          <WatchGroup
+            title="Stocks"
+            symbols={stocks}
+            activeId={activeId}
+            onSelect={onSelect}
+            onRemove={onRemove}
+            canRemove={symbols.length > 1}
+          />
+        )}
+      </div>
     </div>
   )
 }
@@ -60,32 +62,32 @@ function WatchGroup({
   canRemove: boolean
 }) {
   return (
-    <div>
-      <p className="mb-1 px-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600">
+    <div className="mb-1">
+      <p className="px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-[var(--tp-muted)]/80">
         {title}
       </p>
-      <ul className="space-y-0.5">
+      <ul>
         {symbols.map((s) => {
           const active = s.id === activeId
           return (
-            <li key={s.id} className="group flex items-center gap-1">
+            <li key={s.id} className="group flex h-8 items-stretch">
               <button
                 type="button"
                 onClick={() => onSelect(s)}
-                className={`flex min-w-0 flex-1 items-center justify-between rounded-md px-2.5 py-1.5 text-left text-sm transition-colors ${
+                className={`flex min-w-0 flex-1 items-center px-2 text-left text-[12px] transition-colors ${
                   active
-                    ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/40'
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                    ? 'bg-[var(--tp-accent)]/15 font-semibold text-[var(--tp-accent)]'
+                    : 'text-[var(--tp-text)] hover:bg-white/[0.04]'
                 }`}
               >
-                <span className="truncate font-medium">{s.label}</span>
+                <span className="truncate">{s.label}</span>
               </button>
               <button
                 type="button"
                 title={canRemove ? `Remove ${s.label}` : 'Keep at least one symbol'}
                 disabled={!canRemove}
                 onClick={() => onRemove(s.id)}
-                className="rounded px-1.5 py-1 text-sm leading-none text-slate-500 hover:bg-red-500/10 hover:text-red-300 disabled:invisible"
+                className="w-6 text-[var(--tp-muted)] opacity-0 hover:bg-red-500/10 hover:text-[var(--tp-down)] group-hover:opacity-100 disabled:invisible"
               >
                 ×
               </button>

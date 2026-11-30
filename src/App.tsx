@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Chart } from './components/Chart'
+import { DrawingToolbar } from './components/DrawingToolbar'
 import { OhlcDisplay } from './components/OhlcDisplay'
 import { SettingsPanel } from './components/SettingsPanel'
 import { SymbolSelector } from './components/SymbolSelector'
@@ -8,6 +9,12 @@ import { DEFAULT_SYMBOL } from './data/symbols'
 import { DEFAULT_TIMEFRAME } from './data/timeframes'
 import type { SymbolInfo, Timeframe } from './data/types'
 import { useMarketData } from './hooks/useMarketData'
+import {
+  loadDrawingsForSymbol,
+  saveDrawingsForSymbol,
+  type Drawing,
+  type DrawingTool,
+} from './lib/drawings'
 import { loadSettings, saveSettings, type ChartSettings } from './lib/settings'
 
 export default function App() {
@@ -15,12 +22,31 @@ export default function App() {
   const [timeframe, setTimeframe] = useState<Timeframe>(DEFAULT_TIMEFRAME)
   const [settings, setSettings] = useState<ChartSettings>(() => loadSettings())
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [tool, setTool] = useState<DrawingTool>('select')
+  const [drawings, setDrawings] = useState<Drawing[]>(() =>
+    loadDrawingsForSymbol(DEFAULT_SYMBOL.id),
+  )
+  const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const { candles, loading, error, live } = useMarketData(symbol, timeframe)
 
   useEffect(() => {
     saveSettings(settings)
   }, [settings])
+
+  useEffect(() => {
+    saveDrawingsForSymbol(symbol.id, drawings)
+  }, [symbol.id, drawings])
+
+  const handleSymbolChange = (next: SymbolInfo) => {
+    // Persist current symbol first, then swap drawings in the same update
+    // so we never write the previous chart's drawings under the new symbol id.
+    saveDrawingsForSymbol(symbol.id, drawings)
+    setSymbol(next)
+    setDrawings(loadDrawingsForSymbol(next.id))
+    setSelectedId(null)
+    setTool('select')
+  }
 
   const last = candles.length > 0 ? candles[candles.length - 1]! : null
   const prev = candles.length > 1 ? candles[candles.length - 2]! : null
@@ -33,7 +59,7 @@ export default function App() {
             <div className="flex items-baseline gap-2">
               <h1 className="text-lg font-bold tracking-tight text-white">TradingPai</h1>
               <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Phase 1.5
+                Phase 2
               </span>
             </div>
             <span className="hidden text-xs text-slate-500 sm:inline">
@@ -63,8 +89,26 @@ export default function App() {
 
       <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-3 p-4">
         <div className="flex flex-col gap-3 rounded-lg border border-slate-800 bg-[#0b0f14] p-3 sm:flex-row sm:items-center sm:justify-between">
-          <SymbolSelector value={symbol} onChange={setSymbol} />
+          <SymbolSelector value={symbol} onChange={handleSymbolChange} />
           <TimeframeSelector value={timeframe} onChange={setTimeframe} />
+        </div>
+
+        <div className="rounded-lg border border-slate-800 bg-[#0b0f14] p-3">
+          <DrawingToolbar
+            tool={tool}
+            onToolChange={setTool}
+            selectedId={selectedId}
+            drawingCount={drawings.length}
+            onDeleteSelected={() => {
+              if (!selectedId) return
+              setDrawings((ds) => ds.filter((d) => d.id !== selectedId))
+              setSelectedId(null)
+            }}
+            onClearAll={() => {
+              setDrawings([])
+              setSelectedId(null)
+            }}
+          />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
@@ -74,6 +118,12 @@ export default function App() {
               {symbol.assetClass}
             </span>
             <span className="text-xs text-slate-500">{timeframe}</span>
+            {tool !== 'select' && (
+              <span className="text-xs text-sky-400">
+                Drawing {tool} —{' '}
+                {tool === 'horizontal' ? 'click chart' : 'click two points'} (Esc cancel)
+              </span>
+            )}
           </div>
           <OhlcDisplay candle={last} prevClose={prev?.close} live={live} />
         </div>
@@ -104,7 +154,16 @@ export default function App() {
             </div>
           )}
           <div className="h-[min(70vh,720px)] min-h-[360px]">
-            <Chart candles={candles} settings={settings} />
+            <Chart
+              candles={candles}
+              settings={settings}
+              drawings={drawings}
+              tool={tool}
+              selectedId={selectedId}
+              onDrawingsChange={setDrawings}
+              onSelectDrawing={setSelectedId}
+              onToolChange={setTool}
+            />
           </div>
         </div>
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   CandlestickSeries,
   ColorType,
@@ -10,18 +10,37 @@ import {
 } from 'lightweight-charts'
 import type { Candle } from '../data/types'
 import { withAlpha, type ChartSettings } from '../lib/settings'
+import type { Drawing, DrawingTool } from '../lib/drawings'
+import { DrawingOverlay } from './DrawingOverlay'
 
 interface ChartProps {
   candles: Candle[]
   settings: ChartSettings
+  drawings: Drawing[]
+  tool: DrawingTool
+  selectedId: string | null
+  onDrawingsChange: (drawings: Drawing[]) => void
+  onSelectDrawing: (id: string | null) => void
+  onToolChange: (tool: DrawingTool) => void
 }
 
-export function Chart({ candles, settings }: ChartProps) {
+export function Chart({
+  candles,
+  settings,
+  drawings,
+  tool,
+  selectedId,
+  onDrawingsChange,
+  onSelectDrawing,
+  onToolChange,
+}: ChartProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const volumeSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null)
   const fittedRef = useRef(false)
+  const [chartApi, setChartApi] = useState<IChartApi | null>(null)
+  const [seriesApi, setSeriesApi] = useState<ISeriesApi<'Candlestick'> | null>(null)
 
   useEffect(() => {
     const el = containerRef.current
@@ -74,12 +93,16 @@ export function Chart({ candles, settings }: ChartProps) {
     candleSeriesRef.current = candleSeries
     volumeSeriesRef.current = volumeSeries
     fittedRef.current = false
+    setChartApi(chart)
+    setSeriesApi(candleSeries)
 
     return () => {
       chart.remove()
       chartRef.current = null
       candleSeriesRef.current = null
       volumeSeriesRef.current = null
+      setChartApi(null)
+      setSeriesApi(null)
     }
     // Recreate chart only on mount; theme applied via separate effect.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -149,11 +172,7 @@ export function Chart({ candles, settings }: ChartProps) {
       chartRef.current?.timeScale().fitContent()
       fittedRef.current = true
     }
-  }, [
-    candles,
-    settings.volumeUpColor,
-    settings.volumeDownColor,
-  ])
+  }, [candles, settings.volumeUpColor, settings.volumeDownColor])
 
   useEffect(() => {
     if (candles.length === 0) fittedRef.current = false
@@ -168,6 +187,16 @@ export function Chart({ candles, settings }: ChartProps) {
       }}
     >
       <div ref={containerRef} className="absolute inset-0" />
+      <DrawingOverlay
+        chart={chartApi}
+        series={seriesApi}
+        drawings={drawings}
+        tool={tool}
+        selectedId={selectedId}
+        onChange={onDrawingsChange}
+        onSelect={onSelectDrawing}
+        onToolChange={onToolChange}
+      />
     </div>
   )
 }

@@ -70,10 +70,19 @@ export const binanceProvider: MarketDataProvider = {
     const url = `${REST_BASE}/api/v3/klines?symbol=${encodeURIComponent(symbol.code)}&interval=${interval}&limit=500`
     const res = await fetch(url)
     if (!res.ok) {
-      throw new Error(`Binance REST error ${res.status}: ${await res.text()}`)
+      const body = await res.text().catch(() => '')
+      throw new Error(
+        `Binance REST error ${res.status}${body ? `: ${body.slice(0, 180)}` : ''}`,
+      )
     }
-    const rows = (await res.json()) as BinanceKline[]
-    return rows.map(mapKline)
+    const rows = (await res.json()) as unknown
+    if (!Array.isArray(rows)) {
+      throw new Error('Binance returned unexpected kline payload (not an array).')
+    }
+    if (rows.length === 0) {
+      throw new Error(`No Binance klines for ${symbol.code} (${timeframe}).`)
+    }
+    return (rows as BinanceKline[]).map(mapKline)
   },
 
   subscribe(

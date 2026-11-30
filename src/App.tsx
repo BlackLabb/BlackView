@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Chart } from './components/Chart'
-import { ChartStatus } from './components/ChartStatus'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ChartPane } from './components/ChartPane'
+import type { ChartHandle } from './components/Chart'
 import { DrawingToolbar } from './components/DrawingToolbar'
 import { IndicatorsPanel } from './components/IndicatorsPanel'
-import { OhlcDisplay } from './components/OhlcDisplay'
 import { SettingsPanel } from './components/SettingsPanel'
 import { SymbolSearch } from './components/SymbolSearch'
 import { TimeframeSelector } from './components/TimeframeSelector'
@@ -11,18 +10,19 @@ import { Watchlist } from './components/Watchlist'
 import { DEFAULT_SYMBOL, getSymbolById } from './data/symbols'
 import { DEFAULT_TIMEFRAME } from './data/timeframes'
 import type { SymbolInfo, Timeframe } from './data/types'
-import { useMarketData } from './hooks/useMarketData'
-import {
-  loadDrawingsForSymbol,
-  saveDrawingsForSymbol,
-  type Drawing,
-  type DrawingTool,
-} from './lib/drawings'
+import type { DrawingTool } from './lib/drawings'
 import {
   loadIndicators,
   saveIndicators,
   type IndicatorSettings,
 } from './lib/indicators'
+import {
+  loadLayoutMode,
+  loadSecondarySymbolId,
+  saveLayoutMode,
+  saveSecondarySymbolId,
+  type LayoutMode,
+} from './lib/layout'
 import { loadSettings, saveSettings, type ChartSettings } from './lib/settings'
 import {
   addToWatchlist,
@@ -34,25 +34,48 @@ import {
   saveWatchlistIds,
 } from './lib/watchlist'
 
+type FocusPane = 'a' | 'b'
+
 export default function App() {
   const [watchlistIds, setWatchlistIds] = useState<string[]>(() => loadWatchlistIds())
-  const [symbol, setSymbol] = useState<SymbolInfo>(() => {
+  const [symbolA, setSymbolA] = useState<SymbolInfo>(() => {
     const ids = loadWatchlistIds()
-    const activeId = loadActiveSymbolId(ids)
-    return getSymbolById(activeId) ?? DEFAULT_SYMBOL
+    return getSymbolById(loadActiveSymbolId(ids)) ?? DEFAULT_SYMBOL
+  })
+  const [symbolB, setSymbolB] = useState<SymbolInfo>(() => {
+    const ids = loadWatchlistIds()
+    const primary = loadActiveSymbolId(ids)
+    const secondaryId = loadSecondarySymbolId(
+      ids.find((id) => id !== primary) ?? ids[0] ?? DEFAULT_SYMBOL.id,
+    )
+    return getSymbolById(secondaryId) ?? getSymbolById(ids[1] ?? ids[0]!) ?? DEFAULT_SYMBOL
   })
   const [timeframe, setTimeframe] = useState<Timeframe>(DEFAULT_TIMEFRAME)
   const [settings, setSettings] = useState<ChartSettings>(() => loadSettings())
   const [indicators, setIndicators] = useState<IndicatorSettings>(() => loadIndicators())
+  const [layoutMode, setLayoutMode] = useState<LayoutMode>(() => loadLayoutMode())
+  const [focus, setFocus] = useState<FocusPane>('a')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [tool, setTool] = useState<DrawingTool>('select')
-  const [drawings, setDrawings] = useState<Drawing[]>(() =>
-    loadDrawingsForSymbol(symbol.id),
-  )
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [exportMsg, setExportMsg] = useState<string | null>(null)
+  const [drawMeta, setDrawMeta] = useState<{
+    selectedId: string | null
+    count: number
+    clear: () => void
+    deleteSelected: () => void
+  }>({
+    selectedId: null,
+    count: 0,
+    clear: () => undefined,
+    deleteSelected: () => undefined,
+  })
+
+  const chartARef = useRef<ChartHandle | null>(null)
+  const chartBRef = useRef<ChartHandle | null>(null)
 
   const watchlist = useMemo(() => resolveWatchlist(watchlistIds), [watchlistIds])
-  const { candles, loading, refreshing, error, live, retry } = useMarketData(symbol, timeframe)
+  const dual = layoutMode === '2'
+  const focusedSymbol = focus === 'a' || !dual ? symbolA : symbolB
 
   useEffect(() => {
     saveSettings(settings)
@@ -67,19 +90,20 @@ export default function App() {
   }, [watchlistIds])
 
   useEffect(() => {
-    saveActiveSymbolId(symbol.id)
-  }, [symbol.id])
+    saveActiveSymbolId(symbolA.id)
+  }, [symbolA.id])
 
   useEffect(() => {
-    saveDrawingsForSymbol(symbol.id, drawings)
-  }, [symbol.id, drawings])
+    saveSecondarySymbolId(symbolB.id)
+  }, [symbolB.id])
 
-  const handleSymbolChange = (next: SymbolInfo) => {
-    if (next.id === symbol.id) return
-    saveDrawingsForSymbol(symbol.id, drawings)
-    setSymbol(next)
-    setDrawings(loadDrawingsForSymbol(next.id))
-    setSelectedId(null)
+  useEffect(() => {
+    saveLayoutMode(layoutMode)
+  }, [layoutMode])
+
+  const handlePrimarySymbol = (next: SymbolInfo) => {
+    setSymbolA(next)
+    setFocus('a')
     setTool('select')
   }
 
@@ -90,13 +114,16 @@ export default function App() {
   const handleRemoveWatch = (id: string) => {
     setWatchlistIds((ids) => {
       const next = removeFromWatchlist(ids, id)
-      if (id === symbol.id) {
+      if (id === symbolA.id) {
         const fallback = getSymbolById(next[0]!) ?? DEFAULT_SYMBOL
-        saveDrawingsForSymbol(symbol.id, drawings)
-        setSymbol(fallback)
-        setDrawings(loadDrawingsForSymbol(fallback.id))
-        setSelectedId(null)
+        setSymbolA(fallback)
+        setFocus('a')
         setTool('select')
+      }
+      if (id === symbolB.id) {
+        const fallback =
+          getSymbolById(next.find((x) => x !== symbolA.id) ?? next[0]!) ?? DEFAULT_SYMBOL
+        setSymbolB(fallback)
       }
       return next
     })
@@ -104,11 +131,31 @@ export default function App() {
 
   const handleSearchSelect = (s: SymbolInfo) => {
     setWatchlistIds((ids) => addToWatchlist(ids, s.id))
-    handleSymbolChange(s)
+    if (dual && focus === 'b') {
+      setSymbolB(s)
+      setTool('select')
+    } else {
+      handlePrimarySymbol(s)
+    }
   }
 
-  const last = candles.length > 0 ? candles[candles.length - 1]! : null
-  const prev = candles.length > 1 ? candles[candles.length - 2]! : null
+  const handleExport = async () => {
+    setExportMsg(null)
+    const handle = dual && focus === 'b' ? chartBRef.current : chartARef.current
+    const sym = focusedSymbol
+    if (!handle) {
+      setExportMsg('Chart not ready — try again in a moment.')
+      return
+    }
+    try {
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
+      await handle.exportPng(`tradingpai-${sym.id}-${timeframe}-${stamp}.png`)
+      setExportMsg(`Exported ${sym.label}`)
+      window.setTimeout(() => setExportMsg(null), 2500)
+    } catch (err) {
+      setExportMsg(err instanceof Error ? err.message : String(err))
+    }
+  }
 
   return (
     <div className="flex min-h-dvh flex-col bg-[#070a0e] text-slate-100">
@@ -118,26 +165,62 @@ export default function App() {
             <div className="flex items-baseline gap-2">
               <h1 className="text-lg font-bold tracking-tight text-white">TradingPai</h1>
               <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Phase 4
+                Phase 5
               </span>
             </div>
             <span className="hidden text-xs text-slate-500 sm:inline">
               Personal chart terminal · MIT
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => setSettingsOpen((o) => !o)}
-            aria-expanded={settingsOpen}
-            className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
-              settingsOpen
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                : 'border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white'
-            }`}
-          >
-            {settingsOpen ? 'Hide settings' : 'Settings'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex rounded-md border border-slate-700 p-0.5">
+              <button
+                type="button"
+                onClick={() => setLayoutMode('1')}
+                className={`rounded px-2.5 py-1 text-xs font-semibold ${
+                  layoutMode === '1'
+                    ? 'bg-slate-700 text-white'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                1 chart
+              </button>
+              <button
+                type="button"
+                onClick={() => setLayoutMode('2')}
+                className={`rounded px-2.5 py-1 text-xs font-semibold ${
+                  layoutMode === '2'
+                    ? 'bg-slate-700 text-white'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                2 charts
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleExport()}
+              className="rounded-md border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
+            >
+              Export PNG
+            </button>
+            <button
+              type="button"
+              onClick={() => setSettingsOpen((o) => !o)}
+              aria-expanded={settingsOpen}
+              className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+                settingsOpen
+                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                  : 'border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              {settingsOpen ? 'Hide settings' : 'Settings'}
+            </button>
+          </div>
         </div>
+        {exportMsg && (
+          <p className="mx-auto mt-2 max-w-[1600px] text-xs text-slate-400">{exportMsg}</p>
+        )}
         <SettingsPanel
           open={settingsOpen}
           onClose={() => setSettingsOpen(false)}
@@ -158,8 +241,15 @@ export default function App() {
           <div className="rounded-lg border border-slate-800 bg-[#0b0f14] p-3">
             <Watchlist
               symbols={watchlist}
-              activeId={symbol.id}
-              onSelect={handleSymbolChange}
+              activeId={focusedSymbol.id}
+              onSelect={(s) => {
+                if (dual && focus === 'b') {
+                  setSymbolB(s)
+                  setTool('select')
+                } else {
+                  handlePrimarySymbol(s)
+                }
+              }}
               onRemove={handleRemoveWatch}
             />
           </div>
@@ -175,69 +265,74 @@ export default function App() {
                 <TimeframeSelector value={timeframe} onChange={setTimeframe} />
               </div>
             </div>
+            {dual && (
+              <p className="text-xs text-slate-500">
+                Click a pane to focus drawings / export / watchlist selection.
+              </p>
+            )}
           </div>
 
           <div className="rounded-lg border border-slate-800 bg-[#0b0f14] p-3">
             <DrawingToolbar
               tool={tool}
               onToolChange={setTool}
-              selectedId={selectedId}
-              drawingCount={drawings.length}
-              onDeleteSelected={() => {
-                if (!selectedId) return
-                setDrawings((ds) => ds.filter((d) => d.id !== selectedId))
-                setSelectedId(null)
-              }}
-              onClearAll={() => {
-                setDrawings([])
-                setSelectedId(null)
-              }}
+              selectedId={drawMeta.selectedId}
+              drawingCount={drawMeta.count}
+              onDeleteSelected={drawMeta.deleteSelected}
+              onClearAll={drawMeta.clear}
             />
+            <p className="mt-2 text-[11px] text-slate-500">
+              Drawings are per symbol and apply to the focused pane (A/B in dual layout).
+            </p>
           </div>
 
           <div className="rounded-lg border border-slate-800 bg-[#0b0f14] p-3">
             <IndicatorsPanel value={indicators} onChange={setIndicators} />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-            <div className="flex items-center gap-3">
-              <span className="text-base font-semibold text-white">{symbol.label}</span>
-              <span className="rounded bg-slate-800/80 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-400">
-                {symbol.assetClass}
-              </span>
-              <span className="text-xs text-slate-500">{timeframe}</span>
-              {tool !== 'select' && (
-                <span className="text-xs text-sky-400">
-                  Drawing {tool} —{' '}
-                  {tool === 'horizontal' ? 'click chart' : 'click two points'} (Esc cancel)
-                </span>
-              )}
-            </div>
-            <OhlcDisplay candle={last} prevClose={prev?.close} live={live} />
-          </div>
-
-          <div className="relative min-h-0 flex-1">
-            <ChartStatus
-              symbol={symbol}
-              loading={loading}
-              refreshing={refreshing}
-              error={error}
-              onRetry={retry}
-              backgroundColor={settings.backgroundColor}
-            />
-            <div className="h-[min(78vh,820px)] min-h-[420px]">
-              <Chart
-                candles={candles}
+          <div
+            className={`flex gap-3 ${dual ? 'flex-col xl:flex-row' : 'flex-col'}`}
+            style={{ height: dual ? 'min(85vh, 920px)' : 'min(78vh, 820px)' }}
+          >
+            <div className="flex min-h-[320px] min-w-0 flex-1 flex-col">
+              <ChartPane
+                label={dual ? 'A' : undefined}
+                symbol={symbolA}
+                timeframe={timeframe}
                 settings={settings}
                 indicators={indicators}
-                drawings={drawings}
                 tool={tool}
-                selectedId={selectedId}
-                onDrawingsChange={setDrawings}
-                onSelectDrawing={setSelectedId}
                 onToolChange={setTool}
+                focused={focus === 'a' || !dual}
+                onFocus={() => setFocus('a')}
+                symbolOptions={dual ? watchlist : undefined}
+                onSymbolChange={dual ? handlePrimarySymbol : undefined}
+                chartRef={chartARef}
+                onDrawingsMeta={setDrawMeta}
               />
             </div>
+            {dual && (
+              <div className="flex min-h-[320px] min-w-0 flex-1 flex-col">
+                <ChartPane
+                  label="B"
+                  symbol={symbolB}
+                  timeframe={timeframe}
+                  settings={settings}
+                  indicators={indicators}
+                  tool={tool}
+                  onToolChange={setTool}
+                  focused={focus === 'b'}
+                  onFocus={() => setFocus('b')}
+                  symbolOptions={watchlist}
+                  onSymbolChange={(s) => {
+                    setSymbolB(s)
+                    setTool('select')
+                  }}
+                  chartRef={chartBRef}
+                  onDrawingsMeta={setDrawMeta}
+                />
+              </div>
+            )}
           </div>
 
           <footer className="pb-2 text-center text-[11px] text-slate-600">

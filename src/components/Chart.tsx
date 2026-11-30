@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import {
   CandlestickSeries,
   ColorType,
@@ -14,9 +14,14 @@ import {
   type IndicatorSeriesRefs,
 } from '../lib/chart-indicators'
 import type { Drawing, DrawingTool } from '../lib/drawings'
+import { exportChartPng } from '../lib/export-chart'
 import type { IndicatorSettings } from '../lib/indicators'
 import { withAlpha, type ChartSettings } from '../lib/settings'
 import { DrawingOverlay } from './DrawingOverlay'
+
+export interface ChartHandle {
+  exportPng: (filename: string) => Promise<void>
+}
 
 interface ChartProps {
   candles: Candle[]
@@ -28,27 +33,42 @@ interface ChartProps {
   onDrawingsChange: (drawings: Drawing[]) => void
   onSelectDrawing: (id: string | null) => void
   onToolChange: (tool: DrawingTool) => void
+  /** When false, drawing tools are forced to select (used for unfocused dual pane). */
+  interactive?: boolean
 }
 
-export function Chart({
-  candles,
-  settings,
-  indicators,
-  drawings,
-  tool,
-  selectedId,
-  onDrawingsChange,
-  onSelectDrawing,
-  onToolChange,
-}: ChartProps) {
+export const Chart = forwardRef<ChartHandle, ChartProps>(function Chart(
+  {
+    candles,
+    settings,
+    indicators,
+    drawings,
+    tool,
+    selectedId,
+    onDrawingsChange,
+    onSelectDrawing,
+    onToolChange,
+    interactive = true,
+  },
+  ref,
+) {
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const volumeSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null)
   const indicatorRefs = useRef<IndicatorSeriesRefs>({})
+  const drawingSvgRef = useRef<SVGSVGElement | null>(null)
   const fittedRef = useRef(false)
   const [chartApi, setChartApi] = useState<IChartApi | null>(null)
   const [seriesApi, setSeriesApi] = useState<ISeriesApi<'Candlestick'> | null>(null)
+
+  useImperativeHandle(ref, () => ({
+    exportPng: async (filename: string) => {
+      const chart = chartRef.current
+      if (!chart) throw new Error('Chart is not ready yet.')
+      await exportChartPng(chart, filename, drawingSvgRef.current)
+    },
+  }))
 
   useEffect(() => {
     const el = containerRef.current
@@ -157,7 +177,18 @@ export function Chart({
     const chart = chartRef.current
     if (!candleSeries || !volumeSeries || !chart) return
 
-    const candleData = candles.map((c) => ({
+    // Guard empty / invalid candles so lightweight-charts never sees NaNs.
+    const clean = candles.filter(
+      (c) =>
+        Number.isFinite(c.time) &&
+        Number.isFinite(c.open) &&
+        Number.isFinite(c.high) &&
+        Number.isFinite(c.low) &&
+        Number.isFinite(c.close) &&
+        Number.isFinite(c.volume),
+    )
+
+    const candleData = clean.map((c) => ({
       time: c.time as UTCTimestamp,
       open: c.open,
       high: c.high,
@@ -165,7 +196,7 @@ export function Chart({
       close: c.close,
     }))
 
-    const volumeData = candles.map((c) => ({
+    const volumeData = clean.map((c) => ({
       time: c.time as UTCTimestamp,
       value: c.volume,
       color:
@@ -179,12 +210,12 @@ export function Chart({
 
     indicatorRefs.current = syncIndicatorSeries(
       chart,
-      candles,
+      clean,
       indicators,
       indicatorRefs.current,
     )
 
-    if (candles.length > 0 && !fittedRef.current) {
+    if (clean.length > 0 && !fittedRef.current) {
       chart.timeScale().fitContent()
       fittedRef.current = true
     }
@@ -194,9 +225,11 @@ export function Chart({
     if (candles.length === 0) fittedRef.current = false
   }, [candles.length])
 
+  const activeTool = interactive ? tool : 'select'
+
   return (
     <div
-      className="relative h-full min-h-[320px] w-full overflow-hidden rounded-lg border"
+      className="relative h-full min-h-[280px] w-full overflow-hidden rounded-lg border"
       style={{
         backgroundColor: settings.backgroundColor,
         borderColor: settings.axisColor,
@@ -207,12 +240,13 @@ export function Chart({
         chart={chartApi}
         series={seriesApi}
         drawings={drawings}
-        tool={tool}
-        selectedId={selectedId}
+        tool={activeTool}
+        selectedId={interactive ? selectedId : null}
         onChange={onDrawingsChange}
         onSelect={onSelectDrawing}
         onToolChange={onToolChange}
+        svgRef={drawingSvgRef}
       />
     </div>
   )
-}
+})

@@ -9,7 +9,7 @@ import {
   type UTCTimestamp,
 } from 'lightweight-charts'
 import type { Candle } from '../data/types'
-import type { ChartSettings } from '../lib/settings'
+import { withAlpha, type ChartSettings } from '../lib/settings'
 
 interface ChartProps {
   candles: Candle[]
@@ -30,24 +30,24 @@ export function Chart({ candles, settings }: ChartProps) {
     const chart = createChart(el, {
       autoSize: true,
       layout: {
-        background: { type: ColorType.Solid, color: '#0b0f14' },
-        textColor: '#9ca3af',
+        background: { type: ColorType.Solid, color: settings.backgroundColor },
+        textColor: settings.textColor,
         fontFamily:
           'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
       },
       grid: {
-        vertLines: { color: '#1a2332' },
-        horzLines: { color: '#1a2332' },
+        vertLines: { color: settings.gridColor },
+        horzLines: { color: settings.gridColor },
       },
       crosshair: {
-        vertLine: { color: '#4b5563', labelBackgroundColor: '#1f2937' },
-        horzLine: { color: '#4b5563', labelBackgroundColor: '#1f2937' },
+        vertLine: { color: settings.textColor, labelBackgroundColor: settings.axisColor },
+        horzLine: { color: settings.textColor, labelBackgroundColor: settings.axisColor },
       },
       rightPriceScale: {
-        borderColor: '#1f2937',
+        borderColor: settings.axisColor,
       },
       timeScale: {
-        borderColor: '#1f2937',
+        borderColor: settings.axisColor,
         timeVisible: true,
         secondsVisible: false,
       },
@@ -56,8 +56,8 @@ export function Chart({ candles, settings }: ChartProps) {
     const candleSeries = chart.addSeries(CandlestickSeries, {
       upColor: settings.upColor,
       downColor: settings.downColor,
-      borderUpColor: settings.upColor,
-      borderDownColor: settings.downColor,
+      borderUpColor: settings.upBorderColor,
+      borderDownColor: settings.downBorderColor,
       wickUpColor: settings.upWickColor,
       wickDownColor: settings.downWickColor,
     })
@@ -81,16 +81,40 @@ export function Chart({ candles, settings }: ChartProps) {
       candleSeriesRef.current = null
       volumeSeriesRef.current = null
     }
-    // Recreate chart only on mount; colors applied via separate effect.
+    // Recreate chart only on mount; theme applied via separate effect.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
+    const chart = chartRef.current
+    if (!chart) return
+
+    chart.applyOptions({
+      layout: {
+        background: { type: ColorType.Solid, color: settings.backgroundColor },
+        textColor: settings.textColor,
+      },
+      grid: {
+        vertLines: { color: settings.gridColor },
+        horzLines: { color: settings.gridColor },
+      },
+      crosshair: {
+        vertLine: { color: settings.textColor, labelBackgroundColor: settings.axisColor },
+        horzLine: { color: settings.textColor, labelBackgroundColor: settings.axisColor },
+      },
+      rightPriceScale: {
+        borderColor: settings.axisColor,
+      },
+      timeScale: {
+        borderColor: settings.axisColor,
+      },
+    })
+
     candleSeriesRef.current?.applyOptions({
       upColor: settings.upColor,
       downColor: settings.downColor,
-      borderUpColor: settings.upColor,
-      borderDownColor: settings.downColor,
+      borderUpColor: settings.upBorderColor,
+      borderDownColor: settings.downBorderColor,
       wickUpColor: settings.upWickColor,
       wickDownColor: settings.downWickColor,
     })
@@ -112,7 +136,10 @@ export function Chart({ candles, settings }: ChartProps) {
     const volumeData = candles.map((c) => ({
       time: c.time as UTCTimestamp,
       value: c.volume,
-      color: c.close >= c.open ? `${settings.upColor}99` : `${settings.downColor}99`,
+      color:
+        c.close >= c.open
+          ? withAlpha(settings.volumeUpColor)
+          : withAlpha(settings.volumeDownColor),
     }))
 
     candleSeries.setData(candleData)
@@ -122,15 +149,24 @@ export function Chart({ candles, settings }: ChartProps) {
       chartRef.current?.timeScale().fitContent()
       fittedRef.current = true
     }
-  }, [candles, settings.upColor, settings.downColor])
+  }, [
+    candles,
+    settings.volumeUpColor,
+    settings.volumeDownColor,
+  ])
 
-  // Reset fit when series is emptied (symbol/tf change)
   useEffect(() => {
     if (candles.length === 0) fittedRef.current = false
   }, [candles.length])
 
   return (
-    <div className="relative h-full min-h-[320px] w-full overflow-hidden rounded-lg border border-slate-800 bg-[#0b0f14]">
+    <div
+      className="relative h-full min-h-[320px] w-full overflow-hidden rounded-lg border"
+      style={{
+        backgroundColor: settings.backgroundColor,
+        borderColor: settings.axisColor,
+      }}
+    >
       <div ref={containerRef} className="absolute inset-0" />
     </div>
   )

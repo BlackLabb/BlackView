@@ -40,7 +40,7 @@ export function ChartStatus({
           <p className="mt-1 text-[11px] text-[var(--tp-muted)]">
             {symbol.assetClass === 'crypto'
               ? 'Fetching Binance klines…'
-              : 'Fetching Alpha Vantage series…'}
+              : 'Fetching Finnhub candles…'}
           </p>
         </div>
       </div>
@@ -57,8 +57,10 @@ export function ChartStatus({
           <p className="text-[12px] leading-relaxed text-[var(--tp-muted)]">{error}</p>
           {symbol.assetClass === 'stock' && (
             <p className="mt-3 text-[11px] text-[var(--tp-muted)]">
-              Set <code className="bg-white/5 px-1">VITE_ALPHA_VANTAGE_API_KEY</code> in{' '}
-              <code className="bg-white/5 px-1">.env</code> and restart the dev server.
+              Set <code className="bg-white/5 px-1">VITE_FINNHUB_API_KEY</code> in{' '}
+              <code className="bg-white/5 px-1">.env</code> (free key at finnhub.io) and restart
+              the dev server. Optional fallback:{' '}
+              <code className="bg-white/5 px-1">VITE_ALPHA_VANTAGE_API_KEY</code>.
             </p>
           )}
           {symbol.assetClass === 'crypto' && (

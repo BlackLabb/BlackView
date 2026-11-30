@@ -18,14 +18,15 @@ Personal chart terminal for **crypto** and **US stocks** — a TradingView-lite 
 | **3 — Indicators** | ✅ Done | SMA, EMA, RSI, MACD, Bollinger; toggles/params; panes; localStorage |
 | **4 — Watchlist** | ✅ Done | Mixed watchlist, symbol search, loading/error polish |
 | **5 — Polish** | ✅ Done | 1/2 chart layout, PNG export, hardened errors, cleanup |
-| **UI — Terminal chrome** | ✅ Latest | TradingView-inspired layout (original branding; no TV marks) |
+| **UI — Terminal chrome** | ✅ Done | TradingView-inspired layout (original branding; no TV marks) |
+| **Data — Finnhub realtime** | ✅ Latest | US stocks via Finnhub REST candles + trade WebSocket |
 
 ### Phase 1 features
 
 - **Symbols:** Crypto `BTCUSDT`, `ETHUSDT` · Stocks `AAPL`, `TSLA`, `NVDA`
 - **Timeframes:** `1m` `5m` `15m` `1h` `4h` `1d` `1w` `1M`
 - **Crypto:** Binance market-data REST (`data-api.binance.vision`) + WebSocket live updates (`data-stream.binance.vision`)
-- **Stocks:** Alpha Vantage free tier with polling (no WebSocket)
+- **Stocks:** Finnhub free tier — REST historical candles + WebSocket trades updating the forming candle (all TFs, including aggregated `4h`)
 - **Volume** histogram under candles
 - **OHLC + change %** readout
 - **Dark theme** primary
@@ -73,6 +74,14 @@ Personal chart terminal for **crypto** and **US stocks** — a TradingView-lite 
 - Chart fills the remaining workspace; OHLC/change overlays the chart top-left
 - **TradingPai** brand wordmark in the top bar — no TradingView logos/trademarks/assets
 
+### Finnhub realtime (stocks)
+
+- **Primary:** Finnhub REST `/stock/candle` for history; WebSocket trades update the forming candle on every timeframe (including `4h` aggregated from 60m, and `1d`/`1w`/`1M`)
+- **Crypto unchanged:** Binance REST + kline WebSocket
+- Free-tier friendly: REST paced under ~60 req/min; shared WS hub soft-capped near ~50 symbols
+- Clear UI error when `VITE_FINNHUB_API_KEY` is missing
+- **Optional fallback:** if Finnhub key is unset but `VITE_ALPHA_VANTAGE_API_KEY` is set, stocks use Alpha Vantage polling
+
 ---
 
 ## Stack
@@ -83,7 +92,7 @@ Personal chart terminal for **crypto** and **US stocks** — a TradingView-lite 
 - React state only (Zustand later)
 - No backend / no auth
 - Preferences in `localStorage`
-- No API keys in source — stocks use `VITE_ALPHA_VANTAGE_API_KEY` from `.env`
+- No API keys in source — stocks use `VITE_FINNHUB_API_KEY` from `.env`
 
 ---
 
@@ -96,7 +105,7 @@ cd BlackView
 npm install
 
 cp .env.example .env
-# edit .env and set VITE_ALPHA_VANTAGE_API_KEY (stocks only)
+# edit .env and set VITE_FINNHUB_API_KEY (stocks)
 
 npm run dev
 
@@ -104,29 +113,37 @@ npm run build
 npm run preview
 ```
 
-Crypto charts work without an API key. Stock charts need Alpha Vantage.
+Crypto charts work without an API key. Stock charts need a Finnhub key (or optional Alpha Vantage fallback).
 
 ---
 
-## Alpha Vantage API key
+## Finnhub API key
 
-1. Open [Alpha Vantage free API key](https://www.alphavantage.co/support/#api-key)
-2. Request a key (email signup)
+1. Open [Finnhub register](https://finnhub.io/register) and create a free account
+2. Copy your API key from the dashboard
 3. Put it in `.env` (never commit this file):
 
 ```env
-VITE_ALPHA_VANTAGE_API_KEY=your_key_here
+VITE_FINNHUB_API_KEY=your_key_here
 ```
 
 4. Restart `npm run dev` after changing env vars (Vite embeds them at build time)
 
 ### Caveats (free tier)
 
-- **Tight rate limits** (requests per minute / day). Switching symbols/timeframes quickly can exhaust the quota.
-- Throttle responses may include `Note` / `Information` — the UI surfaces them with Retry.
-- **No native 4h series** — TradingPai aggregates 60-minute bars into 4h candles.
-- Intraday coverage and history depth are limited vs paid plans.
-- Data is delayed / not exchange-grade — fine for a personal open-source terminal, not for automated trading.
+- **~60 REST calls / minute** — TradingPai paces requests and backs off on HTTP 429
+- **~50 WebSocket symbols** — a shared hub ref-counts subscriptions and skips new symbols past the soft cap
+- **No native 4h series** — 60-minute bars are aggregated into 4h candles
+- Candle history depth / plan entitlements vary; auth or plan errors surface in the chart with Retry
+- Data is for personal charting — not for automated trading
+
+### Optional Alpha Vantage fallback
+
+If `VITE_FINNHUB_API_KEY` is empty but `VITE_ALPHA_VANTAGE_API_KEY` is set, stocks fall back to Alpha Vantage REST + polling (no trade WebSocket).
+
+```env
+VITE_ALPHA_VANTAGE_API_KEY=your_av_key_here
+```
 
 Binance public market data needs no key. TradingPai uses the public `*.binance.vision` market-data hosts (works where `api.binance.com` is geo-blocked).
 
@@ -136,7 +153,8 @@ Binance public market data needs no key. TradingPai uses the public `*.binance.v
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `VITE_ALPHA_VANTAGE_API_KEY` | For stocks | Free Alpha Vantage key |
+| `VITE_FINNHUB_API_KEY` | For stocks (primary) | Free Finnhub key — REST candles + trade WebSocket |
+| `VITE_ALPHA_VANTAGE_API_KEY` | Optional | Fallback stock provider if Finnhub key is unset |
 
 See [`.env.example`](./.env.example). `.gitignore` excludes `.env` and local overrides.
 
@@ -147,7 +165,7 @@ See [`.env.example`](./.env.example). `.gitignore` excludes `.env` and local ove
 ```
 src/
   data/           # symbols, timeframes, provider abstraction
-    providers/    # binance (REST+WS), alphaVantage (REST+poll)
+    providers/    # binance (REST+WS), finnhub (REST+WS), alphaVantage (optional)
   hooks/          # useMarketData — unified candle stream + retry
   components/     # Chart pane(s), watchlist, search, drawings, indicators, settings
   lib/            # localStorage helpers, indicator math, export, layout
@@ -157,4 +175,4 @@ src/
 
 ## License
 
-MIT © BlackLabb / BlackChan — see [LICENSE](./LICENSE).
+MIT © BlackLabb / TradingPai — see [LICENSE](./LICENSE).

@@ -11,8 +11,16 @@ const API_BASE = 'https://www.alphavantage.co/query'
 /** Free-tier friendly poll interval (ms). Keep well under rate limits. */
 const POLL_MS = 60_000
 
-function getApiKey(): string {
+export function getAlphaVantageApiKey(): string {
   return (import.meta.env.VITE_ALPHA_VANTAGE_API_KEY as string | undefined)?.trim() ?? ''
+}
+
+export function hasAlphaVantageKey(): boolean {
+  return getAlphaVantageApiKey().length > 0
+}
+
+function getApiKey(): string {
+  return getAlphaVantageApiKey()
 }
 
 interface AvMeta {

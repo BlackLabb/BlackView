@@ -76,11 +76,17 @@ export function useMarketData(symbol: SymbolInfo, timeframe: Timeframe): MarketD
         setRefreshing(false)
         setError(null)
 
-        unsub = provider.subscribe(symbol, timeframe, (update) => {
-          if (cancelled || id !== requestId.current) return
-          setCandles((prev) => upsertCandle(prev, update.candle))
-          setLive(true)
-        })
+        const seedCandle = history[history.length - 1]
+        unsub = provider.subscribe(
+          symbol,
+          timeframe,
+          (update) => {
+            if (cancelled || id !== requestId.current) return
+            setCandles((prev) => upsertCandle(prev, update.candle))
+            setLive(true)
+          },
+          seedCandle ? { seedCandle } : undefined,
+        )
       } catch (err) {
         if (cancelled || id !== requestId.current) return
         setLoading(false)

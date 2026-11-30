@@ -36,16 +36,22 @@ export interface CandleUpdate {
 
 export type Unsubscribe = () => void
 
+export interface SubscribeOptions {
+  /** Last historical candle — seeds live OHLC for the forming bar (Finnhub trades). */
+  seedCandle?: Candle
+}
+
 export interface MarketDataProvider {
   readonly id: string
   fetchHistory(symbol: SymbolInfo, timeframe: Timeframe): Promise<Candle[]>
   /**
    * Subscribe to live updates for the current (forming) candle.
-   * Crypto uses WebSocket; stocks use polling. Returns unsubscribe.
+   * Crypto: Binance kline WS. Stocks: Finnhub trade WS (Alpha Vantage polls as fallback).
    */
   subscribe(
     symbol: SymbolInfo,
     timeframe: Timeframe,
     onUpdate: (update: CandleUpdate) => void,
+    options?: SubscribeOptions,
   ): Unsubscribe
 }

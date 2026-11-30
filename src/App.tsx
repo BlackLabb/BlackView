@@ -370,7 +370,7 @@ export default function App() {
           </>
         )}
         <span className="ml-auto truncate">
-          Binance · Alpha Vantage · MIT · TradingPai
+          Binance · Finnhub · MIT · TradingPai
         </span>
       </footer>
     </div>

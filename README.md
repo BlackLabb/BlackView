@@ -13,9 +13,9 @@ Personal chart terminal for **crypto** and **US stocks** — a TradingView-lite 
 | Phase | Status | Scope |
 |-------|--------|--------|
 | **1 — MVP** | ✅ Done | Symbols, timeframes, live crypto + polled stocks, volume, OHLC, dark theme, candle colors |
-| **1.5 — Themes** | ✅ This branch | Full color controls, collapsible settings, preset themes |
-| 2 | Planned | Indicators |
-| 3 | Planned | Drawing tools |
+| **1.5 — Themes** | ✅ Done | Full color controls, collapsible settings, preset themes |
+| **2 — Drawings** | ✅ This branch | Trend / H-line / rectangle / Fib; select, move, delete; localStorage |
+| 3 | Planned | Indicators |
 | 4 | Planned | Multi-chart / layouts |
 | 5 | Planned | Broader markets / persistence |
 
@@ -37,6 +37,13 @@ Personal chart terminal for **crypto** and **US stocks** — a TradingView-lite 
 - **Collapsible settings panel** with sections (Presets / Candles / Volume / Chart chrome)
 - **Preset themes:** Default Dark (green up), Red Up (CN/HK style), Midnight (cyan/amber on navy)
 - All theme settings **live-apply** and persist in `localStorage` (`tradingpai.settings.v2`, migrates v1)
+
+### Phase 2 features
+
+- **Drawing tools:** trend line, horizontal line, rectangle, Fibonacci retracement
+- **Edit:** select, move (drag), delete (toolbar or Delete/Backspace); Clear all per symbol
+- Drawings persist in `localStorage` (`tradingpai.drawings.v1`) keyed by symbol — same logic for crypto and stocks
+- Esc cancels an in-progress drawing and returns to Select
 
 ---
 
@@ -119,8 +126,8 @@ src/
   data/           # symbols, timeframes, provider abstraction
     providers/    # binance (REST+WS), alphaVantage (REST+poll)
   hooks/          # useMarketData — unified candle stream
-  components/     # Chart, selectors, OHLC, settings
-  lib/            # settings (localStorage), formatters
+  components/     # Chart, drawings overlay/toolbar, selectors, OHLC, settings
+  lib/            # settings + drawings (localStorage), geometry, formatters
 ```
 
 ---

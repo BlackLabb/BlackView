@@ -94,7 +94,15 @@ export function DrawingOverlay({
 
     const syncSize = () => {
       const r = parent.getBoundingClientRect()
-      setSize({ w: r.width, h: r.height })
+      // Drawings only map to the main candle pane — ignore indicator panes below.
+      let h = r.height
+      try {
+        const pane = chart.paneSize(0)
+        if (pane?.height) h = pane.height
+      } catch {
+        // paneSize may throw before layout
+      }
+      setSize({ w: r.width, h })
       setTick((t) => t + 1)
     }
     syncSize()
@@ -438,10 +446,10 @@ export function DrawingOverlay({
   return (
     <svg
       ref={svgRef}
-      className="absolute inset-0 z-[5]"
+      className="absolute left-0 top-0 z-[5]"
       width={size.w}
       height={size.h}
-      style={{ cursor }}
+      style={{ cursor, pointerEvents: size.h > 0 ? 'auto' : 'none' }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Chart } from './components/Chart'
 import { DrawingToolbar } from './components/DrawingToolbar'
+import { IndicatorsPanel } from './components/IndicatorsPanel'
 import { OhlcDisplay } from './components/OhlcDisplay'
 import { SettingsPanel } from './components/SettingsPanel'
 import { SymbolSelector } from './components/SymbolSelector'
@@ -15,12 +16,18 @@ import {
   type Drawing,
   type DrawingTool,
 } from './lib/drawings'
+import {
+  loadIndicators,
+  saveIndicators,
+  type IndicatorSettings,
+} from './lib/indicators'
 import { loadSettings, saveSettings, type ChartSettings } from './lib/settings'
 
 export default function App() {
   const [symbol, setSymbol] = useState<SymbolInfo>(DEFAULT_SYMBOL)
   const [timeframe, setTimeframe] = useState<Timeframe>(DEFAULT_TIMEFRAME)
   const [settings, setSettings] = useState<ChartSettings>(() => loadSettings())
+  const [indicators, setIndicators] = useState<IndicatorSettings>(() => loadIndicators())
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [tool, setTool] = useState<DrawingTool>('select')
   const [drawings, setDrawings] = useState<Drawing[]>(() =>
@@ -35,12 +42,14 @@ export default function App() {
   }, [settings])
 
   useEffect(() => {
+    saveIndicators(indicators)
+  }, [indicators])
+
+  useEffect(() => {
     saveDrawingsForSymbol(symbol.id, drawings)
   }, [symbol.id, drawings])
 
   const handleSymbolChange = (next: SymbolInfo) => {
-    // Persist current symbol first, then swap drawings in the same update
-    // so we never write the previous chart's drawings under the new symbol id.
     saveDrawingsForSymbol(symbol.id, drawings)
     setSymbol(next)
     setDrawings(loadDrawingsForSymbol(next.id))
@@ -59,7 +68,7 @@ export default function App() {
             <div className="flex items-baseline gap-2">
               <h1 className="text-lg font-bold tracking-tight text-white">TradingPai</h1>
               <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Phase 2
+                Phase 3
               </span>
             </div>
             <span className="hidden text-xs text-slate-500 sm:inline">
@@ -111,6 +120,10 @@ export default function App() {
           />
         </div>
 
+        <div className="rounded-lg border border-slate-800 bg-[#0b0f14] p-3">
+          <IndicatorsPanel value={indicators} onChange={setIndicators} />
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
           <div className="flex items-center gap-3">
             <span className="text-base font-semibold text-white">{symbol.label}</span>
@@ -153,10 +166,11 @@ export default function App() {
               </div>
             </div>
           )}
-          <div className="h-[min(70vh,720px)] min-h-[360px]">
+          <div className="h-[min(78vh,820px)] min-h-[420px]">
             <Chart
               candles={candles}
               settings={settings}
+              indicators={indicators}
               drawings={drawings}
               tool={tool}
               selectedId={selectedId}

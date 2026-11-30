@@ -8,16 +8,16 @@ interface TimeframeSelectorProps {
 
 export function TimeframeSelector({ value, onChange }: TimeframeSelectorProps) {
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className="flex items-center gap-0.5" role="group" aria-label="Timeframe">
       {TIMEFRAMES.map((tf) => (
         <button
           key={tf.id}
           type="button"
           onClick={() => onChange(tf.id)}
-          className={`rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
+          className={`h-7 min-w-[28px] px-1.5 text-[11px] font-semibold transition-colors ${
             tf.id === value
-              ? 'bg-slate-700 text-white'
-              : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+              ? 'bg-white/10 text-white'
+              : 'text-[var(--tp-muted)] hover:bg-white/5 hover:text-[var(--tp-text)]'
           }`}
         >
           {tf.label}

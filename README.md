@@ -17,7 +17,8 @@ Personal chart terminal for **crypto** and **US stocks** — a TradingView-lite 
 | **2 — Drawings** | ✅ Done | Trend / H-line / rectangle / Fib; select, move, delete; localStorage |
 | **3 — Indicators** | ✅ Done | SMA, EMA, RSI, MACD, Bollinger; toggles/params; panes; localStorage |
 | **4 — Watchlist** | ✅ Done | Mixed watchlist, symbol search, loading/error polish |
-| **5 — Polish** | ✅ This branch | 1/2 chart layout, PNG export, hardened errors, cleanup |
+| **5 — Polish** | ✅ Done | 1/2 chart layout, PNG export, hardened errors, cleanup |
+| **UI — Terminal chrome** | ✅ Latest | TradingView-inspired layout (original branding; no TV marks) |
 
 ### Phase 1 features
 
@@ -65,6 +66,12 @@ Personal chart terminal for **crypto** and **US stocks** — a TradingView-lite 
 - **Export PNG** of the focused chart (composites drawing overlay when possible)
 - Hardened provider/empty-data handling; code cleanup
 - Open-source boilerplate: `LICENSE` (MIT), `.gitignore`, `.env.example` — **no API keys hardcoded**
+
+### Terminal UI (TradingView-inspired)
+
+- Dense dark chrome: top symbol/timeframe bar, left vertical drawing rail, right watchlist + indicators, bottom status
+- Chart fills the remaining workspace; OHLC/change overlays the chart top-left
+- **TradingPai** brand wordmark in the top bar — no TradingView logos/trademarks/assets
 
 ---
 

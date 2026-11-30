@@ -42,13 +42,13 @@ export function SettingsPanel({ settings, onChange, open, onClose }: SettingsPan
   }
 
   return (
-    <div className="absolute right-3 top-14 z-40 max-h-[min(80vh,640px)] w-80 overflow-y-auto rounded-lg border border-slate-700 bg-slate-900 p-3 shadow-2xl">
+    <div className="absolute right-2 top-[calc(var(--tp-topbar-h)+4px)] z-50 max-h-[min(80vh,640px)] w-80 overflow-y-auto border border-[var(--tp-border)] bg-[var(--tp-panel-2)] p-3 shadow-2xl">
       <div className="mb-2 flex items-center justify-between px-1">
-        <h2 className="text-sm font-semibold text-slate-100">Chart settings</h2>
+        <h2 className="text-sm font-semibold text-white">Theme settings</h2>
         <button
           type="button"
           onClick={onClose}
-          className="rounded px-2 py-0.5 text-xs text-slate-400 hover:bg-slate-800 hover:text-white"
+          className="rounded px-2 py-0.5 text-xs text-[var(--tp-muted)] hover:bg-white/5 hover:text-white"
         >
           Close
         </button>

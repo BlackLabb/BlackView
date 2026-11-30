@@ -36,6 +36,10 @@ import {
 
 type FocusPane = 'a' | 'b'
 
+/**
+ * TradingPai shell — TradingView-inspired chart terminal chrome
+ * (original branding; no TV trademarks/assets).
+ */
 export default function App() {
   const [watchlistIds, setWatchlistIds] = useState<string[]>(() => loadWatchlistIds())
   const [symbolA, setSymbolA] = useState<SymbolInfo>(() => {
@@ -56,6 +60,7 @@ export default function App() {
   const [layoutMode, setLayoutMode] = useState<LayoutMode>(() => loadLayoutMode())
   const [focus, setFocus] = useState<FocusPane>('a')
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [indicatorsOpen, setIndicatorsOpen] = useState(true)
   const [tool, setTool] = useState<DrawingTool>('select')
   const [exportMsg, setExportMsg] = useState<string | null>(null)
   const [drawMeta, setDrawMeta] = useState<{
@@ -144,7 +149,7 @@ export default function App() {
     const handle = dual && focus === 'b' ? chartBRef.current : chartARef.current
     const sym = focusedSymbol
     if (!handle) {
-      setExportMsg('Chart not ready — try again in a moment.')
+      setExportMsg('Chart not ready')
       return
     }
     try {
@@ -158,69 +163,86 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#070a0e] text-slate-100">
-      <header className="relative z-30 border-b border-slate-800/80 bg-[#0b0f14]/70 px-4 py-3 backdrop-blur">
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex items-baseline gap-2">
-              <h1 className="text-lg font-bold tracking-tight text-white">TradingPai</h1>
-              <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Phase 5
-              </span>
-            </div>
-            <span className="hidden text-xs text-slate-500 sm:inline">
-              Personal chart terminal · MIT
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-md border border-slate-700 p-0.5">
-              <button
-                type="button"
-                onClick={() => setLayoutMode('1')}
-                className={`rounded px-2.5 py-1 text-xs font-semibold ${
-                  layoutMode === '1'
-                    ? 'bg-slate-700 text-white'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                1 chart
-              </button>
-              <button
-                type="button"
-                onClick={() => setLayoutMode('2')}
-                className={`rounded px-2.5 py-1 text-xs font-semibold ${
-                  layoutMode === '2'
-                    ? 'bg-slate-700 text-white'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                2 charts
-              </button>
-            </div>
+    <div className="flex h-dvh flex-col overflow-hidden bg-[var(--tp-bg)] text-[var(--tp-text)]">
+      {/* ── Top bar ───────────────────────────────────────── */}
+      <header
+        className="relative z-40 flex shrink-0 items-center gap-2 border-b border-[var(--tp-border)] bg-[var(--tp-panel)] px-2"
+        style={{ height: 'var(--tp-topbar-h)' }}
+      >
+        <div className="tp-brand flex shrink-0 items-baseline gap-1.5 pr-2">
+          <span className="text-[15px] font-bold text-white">TradingPai</span>
+          <span className="hidden text-[9px] font-semibold uppercase tracking-wider text-[var(--tp-muted)] sm:inline">
+            chart
+          </span>
+        </div>
+
+        <div className="h-5 w-px shrink-0 bg-[var(--tp-border)]" />
+
+        <div className="flex min-w-0 items-center gap-1">
+          <span className="hidden max-w-[100px] truncate text-[12px] font-bold text-white sm:inline">
+            {focusedSymbol.label}
+          </span>
+          <TimeframeSelector value={timeframe} onChange={setTimeframe} />
+        </div>
+
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          <div className="mr-1 flex overflow-hidden rounded border border-[var(--tp-border)]">
             <button
               type="button"
-              onClick={() => void handleExport()}
-              className="rounded-md border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
-            >
-              Export PNG
-            </button>
-            <button
-              type="button"
-              onClick={() => setSettingsOpen((o) => !o)}
-              aria-expanded={settingsOpen}
-              className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
-                settingsOpen
-                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                  : 'border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white'
+              onClick={() => setLayoutMode('1')}
+              className={`h-7 px-2 text-[11px] font-semibold ${
+                layoutMode === '1'
+                  ? 'bg-white/10 text-white'
+                  : 'text-[var(--tp-muted)] hover:bg-white/5'
               }`}
             >
-              {settingsOpen ? 'Hide settings' : 'Settings'}
+              1
+            </button>
+            <button
+              type="button"
+              onClick={() => setLayoutMode('2')}
+              className={`h-7 px-2 text-[11px] font-semibold ${
+                layoutMode === '2'
+                  ? 'bg-white/10 text-white'
+                  : 'text-[var(--tp-muted)] hover:bg-white/5'
+              }`}
+            >
+              2
             </button>
           </div>
+          <button
+            type="button"
+            onClick={() => void handleExport()}
+            className="h-7 px-2 text-[11px] font-medium text-[var(--tp-muted)] hover:bg-white/5 hover:text-white"
+          >
+            Export
+          </button>
+          <button
+            type="button"
+            onClick={() => setIndicatorsOpen((o) => !o)}
+            aria-pressed={indicatorsOpen}
+            className={`h-7 px-2 text-[11px] font-medium ${
+              indicatorsOpen
+                ? 'text-[var(--tp-accent)]'
+                : 'text-[var(--tp-muted)] hover:text-white'
+            }`}
+          >
+            Indicators
+          </button>
+          <button
+            type="button"
+            onClick={() => setSettingsOpen((o) => !o)}
+            aria-expanded={settingsOpen}
+            className={`h-7 px-2 text-[11px] font-medium ${
+              settingsOpen
+                ? 'text-[var(--tp-accent)]'
+                : 'text-[var(--tp-muted)] hover:text-white'
+            }`}
+          >
+            Theme
+          </button>
         </div>
-        {exportMsg && (
-          <p className="mx-auto mt-2 max-w-[1600px] text-xs text-slate-400">{exportMsg}</p>
-        )}
+
         <SettingsPanel
           open={settingsOpen}
           onClose={() => setSettingsOpen(false)}
@@ -229,16 +251,80 @@ export default function App() {
         />
       </header>
 
-      <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-3 p-4 lg:flex-row lg:items-start">
-        <aside className="flex w-full shrink-0 flex-col gap-3 lg:sticky lg:top-4 lg:w-56">
-          <div className="rounded-lg border border-slate-800 bg-[#0b0f14] p-3">
+      {/* ── Workspace ─────────────────────────────────────── */}
+      <div className="flex min-h-0 flex-1">
+        {/* Left drawing rail */}
+        <aside
+          className="flex shrink-0 flex-col border-r border-[var(--tp-border)] bg-[var(--tp-rail)]"
+          style={{ width: 'var(--tp-rail-w)' }}
+        >
+          <DrawingToolbar
+            orientation="vertical"
+            tool={tool}
+            onToolChange={setTool}
+            selectedId={drawMeta.selectedId}
+            drawingCount={drawMeta.count}
+            onDeleteSelected={drawMeta.deleteSelected}
+            onClearAll={drawMeta.clear}
+          />
+        </aside>
+
+        {/* Chart stage */}
+        <div className="flex min-w-0 flex-1 flex-col bg-[var(--tp-bg)]">
+          <div
+            className={`flex min-h-0 flex-1 ${dual ? 'flex-col xl:flex-row' : 'flex-col'}`}
+          >
+            <ChartPane
+              label={dual ? 'A' : undefined}
+              symbol={symbolA}
+              timeframe={timeframe}
+              settings={settings}
+              indicators={indicators}
+              tool={tool}
+              onToolChange={setTool}
+              focused={focus === 'a' || !dual}
+              onFocus={() => setFocus('a')}
+              symbolOptions={dual ? watchlist : undefined}
+              onSymbolChange={dual ? handlePrimarySymbol : undefined}
+              chartRef={chartARef}
+              onDrawingsMeta={setDrawMeta}
+            />
+            {dual && (
+              <ChartPane
+                label="B"
+                symbol={symbolB}
+                timeframe={timeframe}
+                settings={settings}
+                indicators={indicators}
+                tool={tool}
+                onToolChange={setTool}
+                focused={focus === 'b'}
+                onFocus={() => setFocus('b')}
+                symbolOptions={watchlist}
+                onSymbolChange={(s) => {
+                  setSymbolB(s)
+                  setTool('select')
+                }}
+                chartRef={chartBRef}
+                onDrawingsMeta={setDrawMeta}
+              />
+            )}
+          </div>
+        </div>
+
+        {/* Right watchlist + indicators */}
+        <aside
+          className="hidden min-h-0 shrink-0 flex-col border-l border-[var(--tp-border)] bg-[var(--tp-panel)] sm:flex"
+          style={{ width: 'var(--tp-side-w)' }}
+        >
+          <div className="shrink-0 border-b border-[var(--tp-border-soft)]">
             <SymbolSearch
               watchlistIds={watchlistIds}
               onSelect={handleSearchSelect}
               onAddToWatchlist={handleAddWatch}
             />
           </div>
-          <div className="rounded-lg border border-slate-800 bg-[#0b0f14] p-3">
+          <div className={`min-h-0 ${indicatorsOpen ? 'flex-[1.1]' : 'flex-1'}`}>
             <Watchlist
               symbols={watchlist}
               activeId={focusedSymbol.id}
@@ -253,94 +339,40 @@ export default function App() {
               onRemove={handleRemoveWatch}
             />
           </div>
+          {indicatorsOpen && (
+            <div className="tp-scroll max-h-[42%] min-h-[140px] shrink-0 overflow-y-auto border-t border-[var(--tp-border)]">
+              <IndicatorsPanel dense value={indicators} onChange={setIndicators} />
+            </div>
+          )}
         </aside>
+      </div>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <div className="flex flex-col gap-3 rounded-lg border border-slate-800 bg-[#0b0f14] p-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                Timeframe
-              </p>
-              <div className="mt-1.5">
-                <TimeframeSelector value={timeframe} onChange={setTimeframe} />
-              </div>
-            </div>
-            {dual && (
-              <p className="text-xs text-slate-500">
-                Click a pane to focus drawings / export / watchlist selection.
-              </p>
-            )}
-          </div>
-
-          <div className="rounded-lg border border-slate-800 bg-[#0b0f14] p-3">
-            <DrawingToolbar
-              tool={tool}
-              onToolChange={setTool}
-              selectedId={drawMeta.selectedId}
-              drawingCount={drawMeta.count}
-              onDeleteSelected={drawMeta.deleteSelected}
-              onClearAll={drawMeta.clear}
-            />
-            <p className="mt-2 text-[11px] text-slate-500">
-              Drawings are per symbol and apply to the focused pane (A/B in dual layout).
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-slate-800 bg-[#0b0f14] p-3">
-            <IndicatorsPanel value={indicators} onChange={setIndicators} />
-          </div>
-
-          <div
-            className={`flex gap-3 ${dual ? 'flex-col xl:flex-row' : 'flex-col'}`}
-            style={{ height: dual ? 'min(85vh, 920px)' : 'min(78vh, 820px)' }}
-          >
-            <div className="flex min-h-[320px] min-w-0 flex-1 flex-col">
-              <ChartPane
-                label={dual ? 'A' : undefined}
-                symbol={symbolA}
-                timeframe={timeframe}
-                settings={settings}
-                indicators={indicators}
-                tool={tool}
-                onToolChange={setTool}
-                focused={focus === 'a' || !dual}
-                onFocus={() => setFocus('a')}
-                symbolOptions={dual ? watchlist : undefined}
-                onSymbolChange={dual ? handlePrimarySymbol : undefined}
-                chartRef={chartARef}
-                onDrawingsMeta={setDrawMeta}
-              />
-            </div>
-            {dual && (
-              <div className="flex min-h-[320px] min-w-0 flex-1 flex-col">
-                <ChartPane
-                  label="B"
-                  symbol={symbolB}
-                  timeframe={timeframe}
-                  settings={settings}
-                  indicators={indicators}
-                  tool={tool}
-                  onToolChange={setTool}
-                  focused={focus === 'b'}
-                  onFocus={() => setFocus('b')}
-                  symbolOptions={watchlist}
-                  onSymbolChange={(s) => {
-                    setSymbolB(s)
-                    setTool('select')
-                  }}
-                  chartRef={chartBRef}
-                  onDrawingsMeta={setDrawMeta}
-                />
-              </div>
-            )}
-          </div>
-
-          <footer className="pb-2 text-center text-[11px] text-slate-600">
-            Crypto via Binance REST + WebSocket · Stocks via Alpha Vantage (polled) · Repo BlackView
-            · Product TradingPai
-          </footer>
-        </div>
-      </main>
+      {/* ── Status bar ────────────────────────────────────── */}
+      <footer
+        className="flex shrink-0 items-center gap-3 border-t border-[var(--tp-border)] bg-[var(--tp-panel)] px-2 text-[10px] text-[var(--tp-muted)]"
+        style={{ height: 'var(--tp-statusbar-h)' }}
+      >
+        <span className="font-medium text-[var(--tp-text)]">{focusedSymbol.label}</span>
+        <span>·</span>
+        <span>{timeframe}</span>
+        <span>·</span>
+        <span className="capitalize">{focusedSymbol.assetClass}</span>
+        {dual && (
+          <>
+            <span>·</span>
+            <span>Focus {focus.toUpperCase()}</span>
+          </>
+        )}
+        {exportMsg && (
+          <>
+            <span>·</span>
+            <span className="text-[var(--tp-accent)]">{exportMsg}</span>
+          </>
+        )}
+        <span className="ml-auto truncate">
+          Binance · Alpha Vantage · MIT · TradingPai
+        </span>
+      </footer>
     </div>
   )
 }

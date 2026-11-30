@@ -6,12 +6,15 @@ interface OhlcDisplayProps {
   /** Prior close for change % — uses previous bar close when available */
   prevClose?: number | null
   live?: boolean
+  /** Compact overlay style for chart top-left (TV-like) */
+  compact?: boolean
 }
 
-export function OhlcDisplay({ candle, prevClose, live }: OhlcDisplayProps) {
+export function OhlcDisplay({ candle, prevClose, live, compact = false }: OhlcDisplayProps) {
+  const text = compact ? 'text-[11px] leading-none' : 'text-sm'
   if (!candle) {
     return (
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
+      <div className={`tp-mono flex flex-wrap items-center gap-x-3 gap-y-1 ${text} text-[var(--tp-muted)]`}>
         <span>O —</span>
         <span>H —</span>
         <span>L —</span>
@@ -24,24 +27,24 @@ export function OhlcDisplay({ candle, prevClose, live }: OhlcDisplayProps) {
   const base = prevClose ?? candle.open
   const change = formatChangePct(base, candle.close)
   const changeClass = change.zero
-    ? 'text-slate-400'
+    ? 'text-[var(--tp-muted)]'
     : change.positive
-      ? 'text-emerald-400'
-      : 'text-red-400'
+      ? 'text-[var(--tp-up)]'
+      : 'text-[var(--tp-down)]'
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+    <div className={`tp-mono flex flex-wrap items-center gap-x-3 gap-y-1 ${text}`}>
       <Stat label="O" value={formatPrice(candle.open)} />
       <Stat label="H" value={formatPrice(candle.high)} />
       <Stat label="L" value={formatPrice(candle.low)} />
       <Stat label="C" value={formatPrice(candle.close)} accent={changeClass} />
-      <span className={`font-semibold tabular-nums ${changeClass}`}>{change.text}</span>
+      <span className={`font-semibold ${changeClass}`}>{change.text}</span>
       <Stat label="Vol" value={formatVolume(candle.volume)} />
       {live && (
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400">
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+        <span className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wide text-[var(--tp-up)]">
+          <span className="relative flex h-1.5 w-1.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--tp-up)] opacity-60" />
+            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--tp-up)]" />
           </span>
           LIVE
         </span>
@@ -60,9 +63,9 @@ function Stat({
   accent?: string
 }) {
   return (
-    <span className="tabular-nums text-slate-300">
-      <span className="mr-1 text-slate-500">{label}</span>
-      <span className={accent ?? 'text-slate-200'}>{value}</span>
+    <span className="text-[var(--tp-text)]">
+      <span className="mr-1 text-[var(--tp-muted)]">{label}</span>
+      <span className={accent ?? 'text-[var(--tp-text)]'}>{value}</span>
     </span>
   )
 }

@@ -15,9 +15,9 @@ Personal chart terminal for **crypto** and **US stocks** — a TradingView-lite 
 | **1 — MVP** | ✅ Done | Symbols, timeframes, live crypto + polled stocks, volume, OHLC, dark theme, candle colors |
 | **1.5 — Themes** | ✅ Done | Full color controls, collapsible settings, preset themes |
 | **2 — Drawings** | ✅ Done | Trend / H-line / rectangle / Fib; select, move, delete; localStorage |
-| **3 — Indicators** | ✅ This branch | SMA, EMA, RSI, MACD, Bollinger; toggles/params; panes; localStorage |
-| 4 | Planned | Multi-chart / layouts |
-| 5 | Planned | Broader markets / persistence |
+| **3 — Indicators** | ✅ Done | SMA, EMA, RSI, MACD, Bollinger; toggles/params; panes; localStorage |
+| **4 — Watchlist** | ✅ This branch | Mixed watchlist, symbol search, loading/error polish |
+| 5 | Planned | Multi-chart / layouts / broader markets |
 
 ### Phase 1 features
 
@@ -51,6 +51,13 @@ Personal chart terminal for **crypto** and **US stocks** — a TradingView-lite 
 - Toggle each on/off; adjustable periods (and BB StdDev / MACD fast·slow·signal)
 - Line colors adjustable; MACD histogram uses up/down colors
 - Indicator settings persist in `localStorage` (`tradingpai.indicators.v1`)
+
+### Phase 4 features
+
+- **Watchlist** mixing crypto + US stocks; add/remove; persists in `localStorage` (`tradingpai.watchlist.v1`)
+- **Symbol search** over an extended catalog (keyboard navigable); select opens chart and adds to watchlist
+- **Loading / errors:** spinner + source hint; retry on failure; light refresh chip when reloading same chart
+- News block skipped for now (would need extra/paid APIs)
 
 ---
 
@@ -133,8 +140,8 @@ src/
   data/           # symbols, timeframes, provider abstraction
     providers/    # binance (REST+WS), alphaVantage (REST+poll)
   hooks/          # useMarketData — unified candle stream
-  components/     # Chart, drawings, indicators panel, selectors, OHLC, settings
-  lib/            # settings + drawings + indicators (localStorage), chart sync, math
+  components/     # Chart, watchlist, search, drawings, indicators, OHLC, settings
+  lib/            # settings + drawings + indicators + watchlist (localStorage)
 ```
 
 ---

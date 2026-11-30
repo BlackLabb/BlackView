@@ -117,12 +117,22 @@ export function IndicatorsPanel({ value, onChange }: IndicatorsPanelProps) {
           <NumberField
             label="Fast"
             value={value.macd.fast}
-            onChange={(fast) => patch('macd', { fast: clampPeriod(fast) })}
+            onChange={(fast) => {
+              const nextFast = clampPeriod(fast)
+              const slow = Math.max(value.macd.slow, nextFast + 1)
+              patch('macd', { fast: nextFast, slow })
+            }}
           />
           <NumberField
             label="Slow"
             value={value.macd.slow}
-            onChange={(slow) => patch('macd', { slow: clampPeriod(slow) })}
+            onChange={(slow) => {
+              const nextSlow = clampPeriod(slow)
+              patch('macd', {
+                slow: nextSlow,
+                fast: Math.min(value.macd.fast, nextSlow - 1) || 1,
+              })
+            }}
           />
           <NumberField
             label="Signal"

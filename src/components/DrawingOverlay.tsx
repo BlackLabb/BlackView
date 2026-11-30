@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { IChartApi, ISeriesApi, Time, UTCTimestamp } from 'lightweight-charts'
 import { findHitDrawing } from '../lib/drawing-geometry'
 import {
@@ -20,6 +20,8 @@ interface DrawingOverlayProps {
   onChange: (drawings: Drawing[]) => void
   onSelect: (id: string | null) => void
   onToolChange: (tool: DrawingTool) => void
+  /** Optional external ref for PNG export compositing. */
+  svgRef?: RefObject<SVGSVGElement | null>
 }
 
 interface Draft {
@@ -45,8 +47,10 @@ export function DrawingOverlay({
   onChange,
   onSelect,
   onToolChange,
+  svgRef: externalSvgRef,
 }: DrawingOverlayProps) {
-  const svgRef = useRef<SVGSVGElement>(null)
+  const localSvgRef = useRef<SVGSVGElement>(null)
+  const svgRef = externalSvgRef ?? localSvgRef
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [tick, setTick] = useState(0)
   const [draft, setDraft] = useState<Draft | null>(null)
